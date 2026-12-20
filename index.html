@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AUREX'S WORLD</title>
+  <style>
+    :root {
+      --wa-green: #00a884;
+      --wa-dark: #008069;
+      --header: #008069;
+      --wall: #efeae2;
+      --bubble-in: #ffffff;
+      --bubble-out: #d9fdd3;
+      --text: #111b21;
+      --muted: #667781;
+      --panel: #f0f2f5;
+      --line: #e9edef;
+      --danger: #d93025;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--header);
+      color: #fff;
+    }
+    h1 { margin: 0 auto 0 0; font-size: 17px; font-weight: 600; }
+    #presence { font-size: 13px; opacity: 0.85; }
+
+    /* Buttons */
+    input, button {
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #d1d7db;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    input:focus { outline: none; border-color: var(--wa-green); }
+    button {
+      cursor: pointer;
+      background: var(--wa-green);
+      border-color: var(--wa-green);
+      color: #fff;
+      font-weight: 600;
+    }
+    button:hover { filter: brightness(0.95); }
+    button.ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+    button.danger { background: var(--danger); border-color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Join screen */
+    #join {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      max-width: 620px;
+      width: 100%;
+      margin: 36px auto;
+      padding: 0 18px;
+    }
+    #join input[type=text] { flex: 1; min-width: 180px; }
+    #join button { background: var(--wa-green); }
+    #join button.ghost { background: #fff; color: var(--wa-dark); border-color: var(--wa-green); }
+    .gate {
+      width: 100%;
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: var(--muted);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .gate label { display: flex; gap: 10px; align-items: flex-start; color: var(--text); }
+    .gate input[type=checkbox] { width: 18px; height: 18px; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--wa-green); }
+
+    /* Chat layout */
+    #chat {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--wall);
+      background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar button { padding: 7px 12px; }
+    #status { flex: 1; font-size: 13px; color: var(--muted); }
+    #log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Message rows and bubbles */
+    .row { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+    .row.own { align-items: flex-end; }
+    .bubble {
+      position: relative;
+      max-width: 78%;
+      min-width: 90px;
+      padding: 6px 9px 4px;
+      background: var(--bubble-in);
+      border-radius: 8px;
+      border-top-left-radius: 0;
+      box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+      cursor: pointer;
+      word-wrap: break-word;
+    }
+    .row.own .bubble { background: var(--bubble-out); border-top-left-radius: 8px; border-top-right-radius: 0; }
+    .who { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .text { white-space: pre-wrap; line-height: 1.35; }
+    .time {
+      float: right;
+      margin: 6px 0 0 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .quote {
+      margin-bottom: 4px;
+      padding: 4px 8px;
+      border-left: 4px solid var(--wa-green);
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 6px;
+      font-size: 13px;
+      color: #3b4a54;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .reacts { display: flex; gap: 4px; flex-wrap: wrap; margin: -6px 6px 0; }
+    .chip {
+      padding: 1px 7px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 400;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    }
+    .actions { display: none; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .row.show-actions .actions { display: flex; }
+    .act {
+      padding: 4px 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    .sys {
+      align-self: center;
+      margin: 4px 0;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      background: #fdf4c4;
+      border-radius: 8px;
+      box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    }
+
+    /* Reply bar and composer */
+    #replyBar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+    }
+    #replyBar .rb {
+      flex: 1;
+      min-width: 0;
+      padding-left: 10px;
+      border-left: 4px solid var(--wa-green);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    #replyBar b { display: block; color: var(--wa-dark); }
+    #replyText { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #replyX { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 20px; line-height: 1; }
+    form#composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--panel);
+    }
+    form#composer input { flex: 1; border-radius: 20px; padding: 10px 16px; font-size: 16px; }
+    form#composer button { border-radius: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AUREX'S WORLD</h1>
+    <span id="presence">0 online</span>
+    <button id="leaveBtn" class="ghost" style="display:none">Leave</button>
+  </header>
+
+  <div id="join">
+    <div class="gate">
+      <label>
+        <input type="checkbox" id="agree">
+        <span>I am <b>18 or older</b> and I will follow the rules: no harassment, no sexual content, no personal info, no bots.</span>
+      </label>
+    </div>
+    <input id="name" type="text" maxlength="20" placeholder="Your name (optional)">
+    <button data-mode="lobby" disabled>Join lobby</button>
+    <button data-mode="random" class="ghost" disabled>Random stranger</button>
+  </div>
+
+  <div id="chat">
+    <div class="bar">
+      <div id="status">Connecting…</div>
+      <button id="reportBtn" class="danger" style="display:none">Report &amp; next</button>
+      <button id="next" class="ghost" style="display:none">Next</button>
+    </div>
+    <div id="log"></div>
+    <div id="replyBar">
+      <div class="rb">
+        <b id="replyWho"></b>
+        <span id="replyText"></span>
+      </div>
+      <button id="replyX" type="button" aria-label="Cancel reply">×</button>
+    </div>
+    <form id="composer">
+      <input id="text" maxlength="500" placeholder="Type a message" autocomplete="off" disabled>
+      <button id="send" disabled>Send</button>
+    </form>
+  </div>
+
+<script>
+  const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+  let es = null;
+  let myId = null;
+  let mode = null;
+  let replyingTo = null;
+  const rows = new Map(); // msgId -> row element
+
+  const $ = (id) => document.getElementById(id);
+  const log = $('log');
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text; // textContent: no HTML injection
+    return node;
+  }
+
+  function hue(name) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return h;
+  }
+
+  function timeStr(t) {
+    return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addSys(text) {
+    log.appendChild(el('div', 'sys', text));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function clearLog() {
+    log.innerHTML = '';
+    rows.clear();
+  }
+
+  function setStatus(t) { $('status').textContent = t; }
+
+  function setInputEnabled(on) {
+    $('text').disabled = !on;
+    $('send').disabled = !on;
+  }
+
+  function renderReacts(row, counts) {
+    const box = row.querySelector('.reacts');
+    box.innerHTML = '';
+    for (const [emoji, n] of Object.entries(counts || {})) {
+      const chip = el('button', 'chip', `${emoji} ${n}`);
+      chip.addEventListener('click', () => react(row.dataset.mid, emoji));
+      box.appendChild(chip);
+    }
+  }
+
+  function renderMessage(m) {
+    const row = el('div', 'row' + (m.own ? ' own' : ''));
+    row.dataset.mid = m.id;
+
+    const bubble = el('div', 'bubble');
+    if (!m.own) {
+      const who = el('div', 'who', m.from);
+      who.style.color = `hsl(${hue(m.from)}, 55%, 38%)`;
+      bubble.appendChild(who);
+    }
+    if (m.replyTo) {
+      const q = el('div', 'quote');
+      q.appendChild(el('b', null, m.replyTo.from));
+      q.appendChild(document.createTextNode('\n' + m.replyTo.text));
+      bubble.appendChild(q);
+    }
+    bubble.appendChild(el('div', 'text', m.text));
+    bubble.appendChild(el('span', 'time', timeStr(m.at)));
+    bubble.addEventListener('click', () => row.classList.toggle('show-actions'));
+    row.appendChild(bubble);
+
+    row.appendChild(el('div', 'reacts'));
+
+    const actions = el('div', 'actions');
+    const replyBtn = el('button', 'act', '↩ Reply');
+    replyBtn.addEventListener('click', () => {
+      setReply(m);
+      row.classList.remove('show-actions');
+    });
+    actions.appendChild(replyBtn);
+    for (const emoji of REACTIONS) {
+      const b = el('button', 'act', emoji);
+      b.addEventListener('click', () => react(m.id, emoji));
+      actions.appendChild(b);
+    }
+    row.appendChild(actions);
+
+    renderReacts(row, m.reactions);
+    log.appendChild(row);
+    rows.set(m.id, row);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function setReply(m) {
+    replyingTo = m;
+    $('replyWho').textContent = m.own ? 'You' : m.from;
+    $('replyText').textContent = m.text.slice(0, 100);
+    $('replyBar').style.display = 'flex';
+    $('text').focus();
+  }
+
+  function cancelReply() {
+    replyingTo = null;
+    $('replyBar').style.display = 'none';
+  }
+
+  function updateJoinButtons() {
+    document.querySelectorAll('[data-mode]').forEach((b) => { b.disabled = !$('agree').checked; });
+  }
+  $('agree').addEventListener('change', updateJoinButtons);
+
+  function connect(newMode) {
+    if (!$('agree').checked) return;
+    if (es) es.close();
+    clearLog();
+    cancelReply();
+    mode = newMode;
+    const name = $('name').value.trim() || 'Guest';
+    es = new EventSource(`/events?mode=${mode}&age18=1&name=${encodeURIComponent(name)}`);
+
+    es.addEventListener('hello', (e) => { myId = JSON.parse(e.data).id; });
+    es.addEventListener('presence', (e) => {
+      $('presence').textContent = `${JSON.parse(e.data).online} online`;
+    });
+    es.addEventListener('joined', (e) => {
+      setInputEnabled(true);
+      setStatus(`Lobby · ${JSON.parse(e.data).count} here`);
+    });
+    es.addEventListener('system', (e) => addSys(JSON.parse(e.data).text));
+    es.addEventListener('waiting', () => { setInputEnabled(false); setStatus('Looking for a stranger…'); });
+    es.addEventListener('matched', (e) => {
+      setInputEnabled(true);
+      $('next').style.display = 'inline-block';
+      setStatus(`Chatting with ${JSON.parse(e.data).with}`);
+      addSys('You are connected. Say hi!');
+    });
+    es.addEventListener('partner_left', () => {
+      setInputEnabled(false);
+      setStatus('Stranger left. Tap Next to find someone new.');
+      addSys('Stranger left the chat.');
+    });
+    es.addEventListener('message', (e) => renderMessage(JSON.parse(e.data)));
+    es.addEventListener('reaction', (e) => {
+      const d = JSON.parse(e.data);
+      const row = rows.get(d.msgId);
+      if (row) renderReacts(row, d.counts);
+    });
+    es.onerror = () => setStatus('Connection lost. Reconnecting…');
+
+    $('reportBtn').style.display = newMode === 'random' ? 'inline-block' : 'none';
+    $('chat').style.display = 'flex';
+    $('join').style.display = 'none';
+    $('leaveBtn').style.display = 'inline-block';
+  }
+
+  function leave() {
+    if (es) es.close();
+    es = null;
+    myId = null;
+    cancelReply();
+    $('chat').style.display = 'none';
+    $('join').style.display = 'flex';
+    $('leaveBtn').style.display = 'none';
+    $('next').style.display = 'none';
+    $('reportBtn').style.display = 'none';
+    setInputEnabled(false);
+  }
+
+  async function post(path, payload) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function react(msgId, emoji) {
+    if (!myId) return;
+    await post('/api/react', { id: myId, msgId, emoji });
+  }
+
+  document.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => connect(btn.dataset.mode));
+  });
+  $('leaveBtn').addEventListener('click', leave);
+  $('replyX').addEventListener('click', cancelReply);
+
+  $('composer').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('text');
+    const text = input.value.trim();
+    if (!text || !myId) return;
+    input.value = '';
+    const payload = { id: myId, text };
+    if (replyingTo) payload.replyTo = replyingTo.id;
+    cancelReply();
+    const res = await post('/api/send', payload);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      addSys(err.error || 'Could not send');
+    }
+  });
+
+  $('next').addEventListener('click', async () => {
+    clearLog();
+    cancelReply();
+    await post('/api/next', { id: myId });
+  });
+
+  $('reportBtn').addEventListener('click', async () => {
+    const reason = prompt('Reason: spam, bot, harassment, underage, other', 'harassment');
+    if (reason === null) return;
+    const clean = reason.trim().toLowerCase();
+    const allowed = ['spam', 'bot', 'harassment', 'underage', 'other'];
+    await post('/api/report', { id: myId, reason: allowed.includes(clean) ? clean : 'other' });
+    clearLog();
+    cancelReply();
+    addSys('Report sent. Finding a new stranger…');
+  });
+</script>
+</body>
+</html>
